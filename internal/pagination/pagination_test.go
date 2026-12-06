@@ -5,6 +5,7 @@ import (
 	"testing"
 )
 
+// TestParse covers defaults, limits, query cleanup, and overflow handling.
 func TestParse(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -42,6 +43,7 @@ func TestParse(t *testing.T) {
 	}
 }
 
+// TestNewMetadata checks total page calculation.
 func TestNewMetadata(t *testing.T) {
 	params := Params{Page: 2, Limit: 20}
 	metadata := NewMetadata(params, 41)

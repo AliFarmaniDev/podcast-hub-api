@@ -7,12 +7,14 @@ import (
 	"unicode/utf8"
 )
 
+// Pagination limits protect list endpoints from oversized queries.
 const (
 	DefaultLimit = 20
 	MaxLimit     = 100
 	MaxQuerySize = 100
 )
 
+// Params contains parsed list filters and calculated offset values.
 type Params struct {
 	Page   int
 	Limit  int
@@ -20,6 +22,7 @@ type Params struct {
 	Query  string
 }
 
+// Metadata describes the current page and matching record count.
 type Metadata struct {
 	Page       int   `json:"page"`
 	Limit      int   `json:"limit"`
@@ -27,6 +30,7 @@ type Metadata struct {
 	TotalPages int64 `json:"total_pages"`
 }
 
+// Parse validates list query values and applies safe defaults.
 func Parse(pageValue, limitValue, query string) (Params, error) {
 	page, err := parsePositiveInt(pageValue, 1)
 	if err != nil {
@@ -56,6 +60,7 @@ func Parse(pageValue, limitValue, query string) (Params, error) {
 	}, nil
 }
 
+// NewMetadata calculates page counts for a result set.
 func NewMetadata(params Params, total int64) Metadata {
 	totalPages := total / int64(params.Limit)
 	if total%int64(params.Limit) != 0 {
@@ -70,6 +75,7 @@ func NewMetadata(params Params, total int64) Metadata {
 	}
 }
 
+// parsePositiveInt returns a positive query value or its default.
 func parsePositiveInt(value string, fallback int) (int, error) {
 	if value == "" {
 		return fallback, nil

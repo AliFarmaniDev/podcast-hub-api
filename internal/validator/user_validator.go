@@ -9,17 +9,20 @@ import (
 
 var userFieldsValidator = playgroundValidator.New()
 
+// createUserFields defines validation rules for new accounts.
 type createUserFields struct {
 	Name     string `validate:"required,max=100"`
 	Email    string `validate:"required,email,max=255"`
 	Password string `validate:"required"`
 }
 
+// loginUserFields defines validation rules for login credentials.
 type loginUserFields struct {
 	Email    string `validate:"required,email,max=255"`
 	Password string `validate:"required"`
 }
 
+// ValidateCreateUser validates registration fields and password length.
 func ValidateCreateUser(name, email, password string) error {
 	fields := createUserFields{
 		Name:     strings.TrimSpace(name),
@@ -35,6 +38,7 @@ func ValidateCreateUser(name, email, password string) error {
 	return nil
 }
 
+// ValidateLoginUser validates login credentials and password length.
 func ValidateLoginUser(email, password string) error {
 	fields := loginUserFields{
 		Email:    strings.TrimSpace(email),
@@ -49,6 +53,7 @@ func ValidateLoginUser(email, password string) error {
 	return nil
 }
 
+// validationMessage converts validator details into safe client-facing text.
 func validationMessage(err error) error {
 	var validationErrors playgroundValidator.ValidationErrors
 	if !errors.As(err, &validationErrors) || len(validationErrors) == 0 {

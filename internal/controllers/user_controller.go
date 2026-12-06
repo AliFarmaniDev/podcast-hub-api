@@ -16,17 +16,20 @@ import (
 	"podcast/internal/validator"
 )
 
+// JWT tokens identify their issuer and expire after this duration.
 const (
 	jwtIssuer       = "podcast"
 	tokenExpiration = 24 * time.Hour
 )
 
+// UserController handles account, login, and authentication requests.
 type UserController struct {
 	db         *gorm.DB
 	jwtSecret  []byte
 	jwtEnabled bool
 }
 
+// NewUserController creates a controller and validates its signing secret.
 func NewUserController(db *gorm.DB, jwtSecret string, jwtEnabled bool) (*UserController, error) {
 	if jwtEnabled && len(strings.TrimSpace(jwtSecret)) < 32 {
 		return nil, errors.New("JWT_SECRET must be at least 32 characters")
@@ -35,12 +38,14 @@ func NewUserController(db *gorm.DB, jwtSecret string, jwtEnabled bool) (*UserCon
 	return &UserController{db: db, jwtSecret: []byte(jwtSecret), jwtEnabled: jwtEnabled}, nil
 }
 
+// createUserRequest contains the public registration fields.
 type createUserRequest struct {
 	Name     string `json:"name"`
 	Email    string `json:"email"`
 	Password string `json:"password"`
 }
 
+// loginRequest contains the credentials submitted for login.
 type loginRequest struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
@@ -172,6 +177,7 @@ func (controller *UserController) Authenticate() fiber.Handler {
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "could not authenticate user"})
 		}
 
+		c.Locals("userID", user.ID)
 		c.Locals("userRole", user.Role)
 		return c.Next()
 	}

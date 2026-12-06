@@ -2,6 +2,7 @@ package server
 
 import "testing"
 
+// TestResolveAuthConfig checks allowed modes and invalid auth configuration.
 func TestResolveAuthConfig(t *testing.T) {
 	tests := []struct {
 		name        string

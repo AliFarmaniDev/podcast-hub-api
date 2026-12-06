@@ -2,6 +2,7 @@ package models
 
 import "gorm.io/gorm"
 
+// Podcast stores an episode entry and its owner and category relations.
 type Podcast struct {
 	gorm.Model
 	Title         string   `gorm:"size:200;not null" json:"title"`

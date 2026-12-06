@@ -10,6 +10,7 @@ import (
 	"gorm.io/gorm"
 )
 
+// Connect opens PostgreSQL, verifies connectivity, and applies model migrations.
 func Connect() (*gorm.DB, error) {
 	host := envOrDefault("DB_HOST", "localhost")
 	port := envOrDefault("DB_PORT", "5432")
@@ -44,6 +45,7 @@ func Connect() (*gorm.DB, error) {
 	return db, nil
 }
 
+// envOrDefault reads a non-empty environment value or returns its fallback.
 func envOrDefault(key, fallback string) string {
 	if value := os.Getenv(key); value != "" {
 		return value

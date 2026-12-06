@@ -8,6 +8,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 )
 
+// TestRequireRole checks unauthenticated, regular-user, and admin access.
 func TestRequireRole(t *testing.T) {
 	tests := []struct {
 		name       string

@@ -5,6 +5,7 @@ import (
 	"testing"
 )
 
+// TestValidateCreateUser covers registration field and password constraints.
 func TestValidateCreateUser(t *testing.T) {
 	tests := []struct {
 		name        string
@@ -32,6 +33,7 @@ func TestValidateCreateUser(t *testing.T) {
 	}
 }
 
+// TestValidateLoginUser covers valid and invalid login inputs.
 func TestValidateLoginUser(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -55,6 +57,7 @@ func TestValidateLoginUser(t *testing.T) {
 	}
 }
 
+// TestValidatePodcast covers podcast field validation.
 func TestValidatePodcast(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -107,6 +110,7 @@ func TestValidatePodcast(t *testing.T) {
 	}
 }
 
+// TestValidateCategory covers category name validation.
 func TestValidateCategory(t *testing.T) {
 	tests := []struct {
 		name    string

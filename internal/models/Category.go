@@ -2,6 +2,7 @@ package models
 
 import "gorm.io/gorm"
 
+// Category groups podcasts under a unique name.
 type Category struct {
 	gorm.Model
 	Name        string    `gorm:"size:100;not null;uniqueIndex" json:"name"`

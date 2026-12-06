@@ -12,6 +12,7 @@ import (
 	"podcast/internal/seeder"
 )
 
+// main runs the seeder and exits with an error status on failure.
 func main() {
 	if err := run(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -19,6 +20,7 @@ func main() {
 	}
 }
 
+// run loads configuration, connects to the database, and seeds sample records.
 func run() error {
 	if err := godotenv.Load(); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return fmt.Errorf("load .env: %w", err)

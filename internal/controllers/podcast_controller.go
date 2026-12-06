@@ -16,10 +16,12 @@ import (
 
 var errPodcastReferenceNotFound = errors.New("podcast user or category not found")
 
+// PodcastController handles podcast requests.
 type PodcastController struct {
 	db *gorm.DB
 }
 
+// NewPodcastController creates a podcast controller.
 func NewPodcastController(db *gorm.DB) *PodcastController {
 	return &PodcastController{db: db}
 }
@@ -109,6 +111,7 @@ func (controller *PodcastController) GetAll(c fiber.Ctx) error {
 
 	query := controller.db.Model(&models.Podcast{})
 	if params.Query != "" {
+		// ILIKE provides case-insensitive search in PostgreSQL.
 		search := "%" + params.Query + "%"
 		query = query.Where("title ILIKE ? OR description ILIKE ?", search, search)
 	}
@@ -167,6 +170,7 @@ func (controller *PodcastController) Delete(c fiber.Ctx) error {
 	return c.SendStatus(fiber.StatusNoContent)
 }
 
+// validateReferences ensures the podcast's user and category exist.
 func (controller *PodcastController) validateReferences(input validator.PodcastInput) error {
 	var user models.User
 	if err := controller.db.Select("id").First(&user, input.UserID).Error; err != nil {
@@ -186,6 +190,7 @@ func (controller *PodcastController) validateReferences(input validator.PodcastI
 	return nil
 }
 
+// writeReferenceError maps missing relations to a client error.
 func (controller *PodcastController) writeReferenceError(c fiber.Ctx, err error) error {
 	if errors.Is(err, errPodcastReferenceNotFound) {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
@@ -194,6 +199,7 @@ func (controller *PodcastController) writeReferenceError(c fiber.Ctx, err error)
 	return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "could not validate podcast references"})
 }
 
+// writeNotFoundOrInternalError maps missing records to 404 and logs other errors.
 func (controller *PodcastController) writeNotFoundOrInternalError(c fiber.Ctx, err error, operation, message string) error {
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "podcast not found"})
@@ -202,6 +208,7 @@ func (controller *PodcastController) writeNotFoundOrInternalError(c fiber.Ctx, e
 	return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": message})
 }
 
+// parsePodcastID validates and converts the podcast ID from the route.
 func parsePodcastID(c fiber.Ctx) (uint, error) {
 	id, err := strconv.ParseUint(c.Params("id"), 10, 64)
 	if err != nil || id == 0 || id > uint64(^uint(0)) {

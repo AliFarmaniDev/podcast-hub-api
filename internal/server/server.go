@@ -11,6 +11,7 @@ import (
 	"podcast/internal/routes"
 )
 
+// Start configures authentication, registers routes, and serves the API.
 func Start(db *gorm.DB) error {
 	auth, err := resolveAuthConfig(os.Getenv("APP_ENV"), os.Getenv("DEV_PUBLIC_READS"), os.Getenv("JWT_SECRET"))
 	if err != nil {
@@ -28,11 +29,13 @@ func Start(db *gorm.DB) error {
 	app := fiber.New()
 	podcastController := controllers.NewPodcastController(db)
 	categoryController := controllers.NewCategoryController(db)
-	routes.Register(app, userController, podcastController, categoryController, auth.publicReads)
+	favoriteController := controllers.NewFavoriteController(db)
+	routes.Register(app, userController, podcastController, categoryController, favoriteController, auth.publicReads)
 
 	return app.Listen(":" + envOrDefault("PORT", "3000"))
 }
 
+// envOrDefault reads a non-empty environment value or returns its fallback.
 func envOrDefault(key, fallback string) string {
 	if value := os.Getenv(key); value != "" {
 		return value

@@ -69,6 +69,9 @@ The server listens on the port configured by `PORT` (default: `3000`).
 | `GET` | `/podcasts` | Admin | Search and list podcasts |
 | `GET` | `/podcasts/:id` | Admin | Get a podcast |
 | `DELETE` | `/podcasts/:id` | Admin | Soft-delete a podcast |
+| `GET` | `/favorites` | User | List the signed-in user's favorite podcasts |
+| `POST` | `/favorites/:id` | User | Add a podcast to favorites |
+| `DELETE` | `/favorites/:id` | User | Remove a podcast from favorites |
 | `POST` | `/categories` | Admin | Create a category |
 | `PUT` | `/categories/:id` | Admin | Update a category |
 | `GET` | `/categories` | Admin | Search and list categories |
@@ -96,6 +99,8 @@ UPDATE users SET role = 'admin' WHERE email = 'jane@example.com';
 Sign in again after promotion to receive a token for the admin routes.
 
 Podcast and category list routes support `q`, `page`, and `limit`. Podcast search matches title and description; category search matches name and description. The default page size is 20 and the maximum is 100. For example, `/podcasts?q=technology&page=1&limit=10`. Responses contain `data` and a `pagination` object with the current page and total counts.
+
+Favorite routes require a JWT for a regular user. Add a podcast with `POST /favorites/:id`, list favorites with `GET /favorites`, and remove one with `DELETE /favorites/:id`. The ID is the podcast ID; a podcast can only appear once in a user's favorites.
 
 ## Tests
 

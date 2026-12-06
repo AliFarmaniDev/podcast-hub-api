@@ -11,6 +11,7 @@ import (
 	"podcast/internal/factory"
 )
 
+// Summary reports how many sample records were ensured.
 type Summary struct {
 	Users      int
 	Admins     int
@@ -18,6 +19,7 @@ type Summary struct {
 	Podcasts   int
 }
 
+// Seed inserts or restores deterministic sample records in one transaction.
 func Seed(db *gorm.DB, seedPassword string) (Summary, error) {
 	if strings.TrimSpace(seedPassword) == "" || len(seedPassword) < 8 || len(seedPassword) > 72 {
 		return Summary{}, errors.New("SEED_PASSWORD must be between 8 and 72 bytes")

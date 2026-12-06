@@ -6,6 +6,7 @@ import (
 	"podcast/internal/models"
 )
 
+// TestNewUserRolesAndIdentity checks seed roles and generated email addresses.
 func TestNewUserRolesAndIdentity(t *testing.T) {
 	tests := []struct {
 		index int
@@ -26,6 +27,7 @@ func TestNewUserRolesAndIdentity(t *testing.T) {
 	}
 }
 
+// TestNewPodcastUsesRelatedIDs checks that factory relations are preserved.
 func TestNewPodcastUsesRelatedIDs(t *testing.T) {
 	podcast := NewPodcast(1, 7, 12)
 	if podcast.UserID != 7 || podcast.CategoryID != 12 {

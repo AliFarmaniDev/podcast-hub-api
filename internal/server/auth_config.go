@@ -5,11 +5,13 @@ import (
 	"strings"
 )
 
+// authConfig stores the resolved authentication and public-read settings.
 type authConfig struct {
 	jwtEnabled  bool
 	publicReads bool
 }
 
+// resolveAuthConfig allows unauthenticated reads only in explicit development mode.
 func resolveAuthConfig(appEnv, publicReadsValue, jwtSecret string) (authConfig, error) {
 	isDevelopment := strings.EqualFold(strings.TrimSpace(appEnv), "development")
 	var publicReads bool

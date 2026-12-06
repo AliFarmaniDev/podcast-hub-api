@@ -10,6 +10,7 @@ import (
 	"podcast/internal/server"
 )
 
+// main loads local configuration, connects to PostgreSQL, and starts the API.
 func main() {
 	if err := godotenv.Load(); err != nil && !errors.Is(err, os.ErrNotExist) {
 		log.Fatalf("load .env: %v", err)

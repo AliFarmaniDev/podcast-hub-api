@@ -8,6 +8,7 @@ import (
 
 var podcastFieldsValidator = playgroundValidator.New()
 
+// PodcastInput contains fields accepted when creating or updating a podcast.
 type PodcastInput struct {
 	Title         string `json:"title" validate:"required,max=200"`
 	Description   string `json:"description"`
@@ -16,6 +17,7 @@ type PodcastInput struct {
 	CategoryID    uint   `json:"category_id" validate:"required,gt=0"`
 }
 
+// ValidatePodcast checks podcast fields and formats validation errors.
 func ValidatePodcast(input PodcastInput) error {
 	if err := podcastFieldsValidator.Struct(input); err != nil {
 		var validationErrors playgroundValidator.ValidationErrors

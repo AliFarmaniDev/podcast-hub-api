@@ -8,7 +8,9 @@ import (
 	"podcast/internal/models"
 )
 
-func Register(app *fiber.App, users *controllers.UserController, podcasts *controllers.PodcastController, categories *controllers.CategoryController, publicReads bool) {
+// Register attaches public, admin, and authenticated-user routes to the app.
+func Register(app *fiber.App, users *controllers.UserController, podcasts *controllers.PodcastController, categories *controllers.CategoryController, favorites *controllers.FavoriteController, publicReads bool) {
+	// Expose basic service status without requiring authentication.
 	app.Get("/", func(c fiber.Ctx) error {
 		return c.JSON(fiber.Map{
 			"message": "Server is running",
@@ -41,6 +43,12 @@ func Register(app *fiber.App, users *controllers.UserController, podcasts *contr
 	adminPodcasts.Put("/:id", podcasts.Update)
 	adminPodcasts.Delete("/:id", podcasts.Delete)
 
+	// Regular users can manage their own favorite podcasts.
+	userFavorites := app.Group("/favorites", users.Authenticate(), middlewares.RequireRole(models.RoleUser))
+	userFavorites.Get("/", favorites.GetAll)
+	userFavorites.Post("/:id", favorites.Add)
+	userFavorites.Delete("/:id", favorites.Remove)
+
 	registerAdminRead(app, users, publicReads, "/categories", categories.GetAll)
 	registerAdminRead(app, users, publicReads, "/categories/:id", categories.GetByID)
 
@@ -51,6 +59,7 @@ func Register(app *fiber.App, users *controllers.UserController, podcasts *contr
 	adminCategories.Delete("/:id", categories.Delete)
 }
 
+// registerAdminRead optionally exposes a read route in development mode.
 func registerAdminRead(app *fiber.App, users *controllers.UserController, publicReads bool, path string, handler fiber.Handler) {
 	if publicReads {
 		app.Get(path, handler)

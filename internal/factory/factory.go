@@ -7,6 +7,7 @@ import (
 	"podcast/internal/models"
 )
 
+// Seed data sizes used by the development fixtures.
 const (
 	UserCount     = 30
 	AdminCount    = 5
@@ -14,6 +15,7 @@ const (
 	PodcastCount  = 100
 )
 
+// categoryTopics supplies stable names for generated sample records.
 var categoryTopics = []string{
 	"Technology", "Business", "Health", "History", "Science",
 	"Education", "Comedy", "News", "Sports", "Arts",
@@ -21,6 +23,7 @@ var categoryTopics = []string{
 	"Travel", "Food", "Fiction", "Philosophy", "Nature",
 }
 
+// NewUser creates a deterministic seed user for the given index.
 func NewUser(index int, passwordHash string) models.User {
 	roleName := "User"
 	role := models.RoleUser
@@ -39,6 +42,7 @@ func NewUser(index int, passwordHash string) models.User {
 	}
 }
 
+// NewCategory creates a deterministic seed category for the given index.
 func NewCategory(index int) models.Category {
 	topic := categoryTopics[(index-1)%len(categoryTopics)]
 	return models.Category{
@@ -47,6 +51,7 @@ func NewCategory(index int) models.Category {
 	}
 }
 
+// NewPodcast creates a deterministic seed podcast linked to the supplied records.
 func NewPodcast(index int, userID, categoryID uint) models.Podcast {
 	topic := categoryTopics[(index-1)%len(categoryTopics)]
 	return models.Podcast{
