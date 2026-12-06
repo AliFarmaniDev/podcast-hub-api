@@ -1,6 +1,7 @@
 package server
 
 import (
+	"log"
 	"os"
 
 	"github.com/gofiber/fiber/v3"
@@ -11,7 +12,15 @@ import (
 )
 
 func Start(db *gorm.DB) error {
-	userController, err := controllers.NewUserController(db, os.Getenv("JWT_SECRET"))
+	auth, err := resolveAuthConfig(os.Getenv("APP_ENV"), os.Getenv("DEV_PUBLIC_READS"), os.Getenv("JWT_SECRET"))
+	if err != nil {
+		return err
+	}
+	if auth.publicReads {
+		log.Print("WARNING: unauthenticated read routes are enabled for development")
+	}
+
+	userController, err := controllers.NewUserController(db, os.Getenv("JWT_SECRET"), auth.jwtEnabled)
 	if err != nil {
 		return err
 	}
@@ -19,7 +28,7 @@ func Start(db *gorm.DB) error {
 	app := fiber.New()
 	podcastController := controllers.NewPodcastController(db)
 	categoryController := controllers.NewCategoryController(db)
-	routes.Register(app, userController, podcastController, categoryController)
+	routes.Register(app, userController, podcastController, categoryController, auth.publicReads)
 
 	return app.Listen(":" + envOrDefault("PORT", "3000"))
 }

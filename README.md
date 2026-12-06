@@ -23,6 +23,20 @@ openssl rand -base64 32
 
 The `.env` file is ignored by Git; `.env.example` is tracked.
 
+For local browsing only, set `APP_ENV=development` and `DEV_PUBLIC_READS=true` to allow unauthenticated GET requests for users, podcasts, and categories. Write operations still require an admin token. This setting is rejected outside development; turn it off with `DEV_PUBLIC_READS=false` when finished.
+
+## Seed development data
+
+Set `SEED_PASSWORD` in `.env` to a password between 8 and 72 bytes. The seed command uses it for all generated accounts and stores only bcrypt hashes. Do not use this command with production data.
+
+Run:
+
+```bash
+go run ./internal/cmd/seed
+```
+
+The command is safe to rerun: it ensures 30 seed users (the first 5 are admins), 20 seed categories, and 100 seed podcasts without deleting other records. Admin accounts use emails `seed-admin-01@example.test` through `seed-admin-05@example.test`; regular accounts use `seed-user-06@example.test` through `seed-user-30@example.test`.
+
 ## Run
 
 Start with Air for automatic rebuilds during development:
@@ -52,12 +66,12 @@ The server listens on the port configured by `PORT` (default: `3000`).
 | `DELETE` | `/users` | Admin | Soft-delete all users |
 | `POST` | `/podcasts` | Admin | Create a podcast |
 | `PUT` | `/podcasts/:id` | Admin | Update a podcast |
-| `GET` | `/podcasts` | Admin | List podcasts |
+| `GET` | `/podcasts` | Admin | Search and list podcasts |
 | `GET` | `/podcasts/:id` | Admin | Get a podcast |
 | `DELETE` | `/podcasts/:id` | Admin | Soft-delete a podcast |
 | `POST` | `/categories` | Admin | Create a category |
 | `PUT` | `/categories/:id` | Admin | Update a category |
-| `GET` | `/categories` | Admin | List categories |
+| `GET` | `/categories` | Admin | Search and list categories |
 | `GET` | `/categories/:id` | Admin | Get a category |
 | `DELETE` | `/categories/:id` | Admin | Soft-delete a category |
 
@@ -80,6 +94,8 @@ UPDATE users SET role = 'admin' WHERE email = 'jane@example.com';
 ```
 
 Sign in again after promotion to receive a token for the admin routes.
+
+Podcast and category list routes support `q`, `page`, and `limit`. Podcast search matches title and description; category search matches name and description. The default page size is 20 and the maximum is 100. For example, `/podcasts?q=technology&page=1&limit=10`. Responses contain `data` and a `pagination` object with the current page and total counts.
 
 ## Tests
 

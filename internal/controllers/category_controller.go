@@ -10,13 +10,16 @@ import (
 	"gorm.io/gorm"
 
 	"podcast/internal/models"
+	"podcast/internal/pagination"
 	"podcast/internal/validator"
 )
 
+// CategoryController handles category requests.
 type CategoryController struct {
 	db *gorm.DB
 }
 
+// NewCategoryController creates a category controller.
 func NewCategoryController(db *gorm.DB) *CategoryController {
 	return &CategoryController{db: db}
 }
@@ -90,12 +93,36 @@ func (controller *CategoryController) Update(c fiber.Ctx) error {
 
 // GetAll returns all active categories.
 func (controller *CategoryController) GetAll(c fiber.Ctx) error {
-	var categories []models.Category
-	if err := controller.db.Order("name ASC").Find(&categories).Error; err != nil {
+	params, err := pagination.Parse(c.Query("page"), c.Query("limit"), c.Query("q"))
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
+	}
+
+	query := controller.db.Model(&models.Category{})
+	if params.Query != "" {
+		search := "%" + params.Query + "%"
+		query = query.Where("name ILIKE ? OR description ILIKE ?", search, search)
+	}
+
+	var total int64
+	if err := query.Count(&total).Error; err != nil {
+		log.Printf("count categories: %v", err)
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "could not count categories"})
+	}
+
+	categories := make([]models.Category, 0)
+	if err := query.Order("name ASC").
+		Offset(params.Offset).
+		Limit(params.Limit).
+		Find(&categories).Error; err != nil {
 		log.Printf("list categories: %v", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "could not list categories"})
 	}
-	return c.JSON(categories)
+
+	return c.JSON(fiber.Map{
+		"data":       categories,
+		"pagination": pagination.NewMetadata(params, total),
+	})
 }
 
 // GetByID returns one active category.
@@ -130,6 +157,7 @@ func (controller *CategoryController) Delete(c fiber.Ctx) error {
 	return c.SendStatus(fiber.StatusNoContent)
 }
 
+// writeNotFoundOrInternalError maps missing records to 404 and logs other database errors.
 func (controller *CategoryController) writeNotFoundOrInternalError(c fiber.Ctx, err error, operation, message string) error {
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "category not found"})
@@ -138,6 +166,7 @@ func (controller *CategoryController) writeNotFoundOrInternalError(c fiber.Ctx, 
 	return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": message})
 }
 
+// parseCategoryID validates and converts the category ID from the route.
 func parseCategoryID(c fiber.Ctx) (uint, error) {
 	id, err := strconv.ParseUint(c.Params("id"), 10, 64)
 	if err != nil || id == 0 || id > uint64(^uint(0)) {

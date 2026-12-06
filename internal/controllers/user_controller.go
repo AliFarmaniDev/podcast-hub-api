@@ -22,16 +22,17 @@ const (
 )
 
 type UserController struct {
-	db        *gorm.DB
-	jwtSecret []byte
+	db         *gorm.DB
+	jwtSecret  []byte
+	jwtEnabled bool
 }
 
-func NewUserController(db *gorm.DB, jwtSecret string) (*UserController, error) {
-	if len(strings.TrimSpace(jwtSecret)) < 32 {
+func NewUserController(db *gorm.DB, jwtSecret string, jwtEnabled bool) (*UserController, error) {
+	if jwtEnabled && len(strings.TrimSpace(jwtSecret)) < 32 {
 		return nil, errors.New("JWT_SECRET must be at least 32 characters")
 	}
 
-	return &UserController{db: db, jwtSecret: []byte(jwtSecret)}, nil
+	return &UserController{db: db, jwtSecret: []byte(jwtSecret), jwtEnabled: jwtEnabled}, nil
 }
 
 type createUserRequest struct {
@@ -83,6 +84,10 @@ func (controller *UserController) Create(c fiber.Ctx) error {
 
 // Login returns a token after valid credentials.
 func (controller *UserController) Login(c fiber.Ctx) error {
+	if !controller.jwtEnabled {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{"error": "JWT authentication is disabled"})
+	}
+
 	var request loginRequest
 	if err := c.Bind().Body(&request); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "invalid request body"})
@@ -127,6 +132,10 @@ func (controller *UserController) Login(c fiber.Ctx) error {
 // Authenticate validates the token and loads the user's current role.
 func (controller *UserController) Authenticate() fiber.Handler {
 	return func(c fiber.Ctx) error {
+		if !controller.jwtEnabled {
+			return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{"error": "JWT authentication is disabled"})
+		}
+
 		scheme, tokenString, ok := strings.Cut(c.Get(fiber.HeaderAuthorization), " ")
 		if !ok || !strings.EqualFold(scheme, "Bearer") || strings.TrimSpace(tokenString) == "" {
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": "bearer token is required"})

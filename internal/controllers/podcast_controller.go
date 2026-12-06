@@ -10,6 +10,7 @@ import (
 	"gorm.io/gorm"
 
 	"podcast/internal/models"
+	"podcast/internal/pagination"
 	"podcast/internal/validator"
 )
 
@@ -101,12 +102,37 @@ func (controller *PodcastController) Update(c fiber.Ctx) error {
 
 // GetAll returns all active podcasts.
 func (controller *PodcastController) GetAll(c fiber.Ctx) error {
-	var podcasts []models.Podcast
-	if err := controller.db.Preload("User").Preload("Category").Find(&podcasts).Error; err != nil {
+	params, err := pagination.Parse(c.Query("page"), c.Query("limit"), c.Query("q"))
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
+	}
+
+	query := controller.db.Model(&models.Podcast{})
+	if params.Query != "" {
+		search := "%" + params.Query + "%"
+		query = query.Where("title ILIKE ? OR description ILIKE ?", search, search)
+	}
+
+	var total int64
+	if err := query.Count(&total).Error; err != nil {
+		log.Printf("count podcasts: %v", err)
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "could not count podcasts"})
+	}
+
+	podcasts := make([]models.Podcast, 0)
+	if err := query.Preload("User").Preload("Category").
+		Order("created_at DESC, id DESC").
+		Offset(params.Offset).
+		Limit(params.Limit).
+		Find(&podcasts).Error; err != nil {
 		log.Printf("list podcasts: %v", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "could not list podcasts"})
 	}
-	return c.JSON(podcasts)
+
+	return c.JSON(fiber.Map{
+		"data":       podcasts,
+		"pagination": pagination.NewMetadata(params, total),
+	})
 }
 
 // GetByID returns one active podcast.
