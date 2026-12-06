@@ -38,7 +38,7 @@ func Connect() (*gorm.DB, error) {
 		return nil, fmt.Errorf("ping postgres: %w", err)
 	}
 
-	if err := db.AutoMigrate(&models.User{}, &models.Category{}, &models.Podcast{}); err != nil {
+	if err := db.AutoMigrate(&models.User{}, &models.Category{}, &models.Podcast{}, &models.Guest{}, &models.Banner{}); err != nil {
 		return nil, fmt.Errorf("migrate database schema: %w", err)
 	}
 

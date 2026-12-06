@@ -12,4 +12,5 @@ type Podcast struct {
 	CategoryID    uint     `gorm:"not null;index" json:"category_id"`
 	User          User     `json:"user,omitempty"`
 	Category      Category `json:"category,omitempty"`
+	Guests        []Guest  `gorm:"many2many:podcast_guests" json:"guests,omitempty"`
 }

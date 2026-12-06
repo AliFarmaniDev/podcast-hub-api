@@ -32,7 +32,7 @@ func TestFavoriteRoutes(t *testing.T) {
 	})
 	sqlDB.SetMaxOpenConns(1)
 
-	if err := db.AutoMigrate(&models.User{}, &models.Category{}, &models.Podcast{}); err != nil {
+	if err := db.AutoMigrate(&models.User{}, &models.Category{}, &models.Podcast{}, &models.Guest{}, &models.Banner{}); err != nil {
 		t.Fatalf("migrate test database: %v", err)
 	}
 

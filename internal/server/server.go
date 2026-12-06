@@ -30,7 +30,10 @@ func Start(db *gorm.DB) error {
 	podcastController := controllers.NewPodcastController(db)
 	categoryController := controllers.NewCategoryController(db)
 	favoriteController := controllers.NewFavoriteController(db)
-	routes.Register(app, userController, podcastController, categoryController, favoriteController, auth.publicReads)
+	bannerController := controllers.NewBannerController(db)
+	guestController := controllers.NewGuestController(db)
+	landingController := controllers.NewLandingController(db)
+	routes.Register(app, userController, podcastController, categoryController, favoriteController, bannerController, guestController, landingController, auth.publicReads)
 
 	return app.Listen(":" + envOrDefault("PORT", "3000"))
 }

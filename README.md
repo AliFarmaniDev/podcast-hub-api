@@ -1,84 +1,98 @@
-# Podcast API
+# 🎙️ Podcast API
 
-A Go REST API built with Fiber, GORM, and PostgreSQL. The database schema is migrated automatically when the application starts.
+[فارسی](./README.md) | [English](./README.en.md)
 
-## Requirements
+یک REST API برای مدیریت کاربران، پادکست‌ها و دسته‌بندی‌ها؛ ساخته‌شده با **Go**، **Fiber**، **GORM** و **PostgreSQL**.
 
-- Go 1.27.4 or newer
+## ✨ امکانات
+
+- ثبت‌نام و ورود کاربران با رمز عبور هش‌شده توسط bcrypt
+- احراز هویت با JWT و کنترل دسترسی بر اساس نقش `admin` و `user`
+- ساخت، ویرایش، مشاهده و حذف پادکست‌ها و دسته‌بندی‌ها
+- جست‌وجو و صفحه‌بندی فهرست پادکست‌ها و دسته‌بندی‌ها
+- افزودن و حذف پادکست‌های موردعلاقه و مشاهده فهرست علاقه‌مندی‌های هر کاربر
+- API لندینگ شامل بنر، ۶ پادکست اخیر و حداکثر ۱۰ مهمان
+- مدیریت بنر و مهمان‌ها با دسترسی ادمین و اتصال چندبه‌چند مهمان‌ها به پادکست
+- مهاجرت خودکار ساختار دیتابیس هنگام اجرای برنامه
+- ساخت داده‌های نمونه با Seeder قابل‌اجرای مجدد
+- تست‌های واحد و تست API با دیتابیس SQLite موقت
+
+## 🧰 پیش‌نیازها
+
+- Go نسخهٔ `1.27.4` یا جدیدتر
 - PostgreSQL
 
-## Configuration
+## 🚀 راه‌اندازی
 
-Create a local environment file from the example:
+۱. مخزن را دریافت کنید و وارد پوشهٔ پروژه شوید.
+
+۲. فایل تنظیمات محلی را بسازید:
 
 ```bash
 cp .env.example .env
 ```
 
-Set `DB_PASSWORD` to the PostgreSQL password and choose a random `JWT_SECRET` with at least 32 characters. Generate one with:
+۳. در فایل `.env` مقادیر اتصال PostgreSQL را تنظیم کنید و برای `JWT_SECRET` یک کلید تصادفی با حداقل ۳۲ نویسه قرار دهید. برای تولید کلید:
 
 ```bash
 openssl rand -base64 32
 ```
 
-The `.env` file is ignored by Git; `.env.example` is tracked.
-
-For local browsing only, set `APP_ENV=development` and `DEV_PUBLIC_READS=true` to allow unauthenticated GET requests for users, podcasts, and categories. Write operations still require an admin token. This setting is rejected outside development; turn it off with `DEV_PUBLIC_READS=false` when finished.
-
-## Seed development data
-
-Set `SEED_PASSWORD` in `.env` to a password between 8 and 72 bytes. The seed command uses it for all generated accounts and stores only bcrypt hashes. Do not use this command with production data.
-
-Run:
+۴. وابستگی‌ها را دریافت کنید:
 
 ```bash
-go run ./internal/cmd/seed
+go mod download
 ```
 
-The command is safe to rerun: it ensures 30 seed users (the first 5 are admins), 20 seed categories, and 100 seed podcasts without deleting other records. Admin accounts use emails `seed-admin-01@example.test` through `seed-admin-05@example.test`; regular accounts use `seed-user-06@example.test` through `seed-user-30@example.test`.
-
-## Run
-
-Start with Air for automatic rebuilds during development:
-
-```bash
-go tool air
-```
-
-Or run the application directly:
+۵. سرور را اجرا کنید:
 
 ```bash
 go run ./internal/cmd
 ```
 
-The server listens on the port configured by `PORT` (default: `3000`).
+سرور به‌طور پیش‌فرض روی `http://localhost:3000` اجرا می‌شود. برای تغییر پورت، مقدار `PORT` را در `.env` تنظیم کنید. در زمان اجرا، جدول‌های دیتابیس به‌صورت خودکار ایجاد یا به‌روز می‌شوند.
 
-## API
+برای اجرای توسعه با rebuild خودکار:
 
-| Method | Path | Access | Description |
-| --- | --- | --- | --- |
-| `GET` | `/health` | Public | Health check |
-| `POST` | `/users` | Public | Register a user |
-| `POST` | `/auth/login` | Public | Sign in and receive a JWT |
-| `GET` | `/users` | Admin | List users |
-| `GET` | `/users/:id` | Admin | Get a user |
-| `DELETE` | `/users/:id` | Admin | Soft-delete a user |
-| `DELETE` | `/users` | Admin | Soft-delete all users |
-| `POST` | `/podcasts` | Admin | Create a podcast |
-| `PUT` | `/podcasts/:id` | Admin | Update a podcast |
-| `GET` | `/podcasts` | Admin | Search and list podcasts |
-| `GET` | `/podcasts/:id` | Admin | Get a podcast |
-| `DELETE` | `/podcasts/:id` | Admin | Soft-delete a podcast |
-| `GET` | `/favorites` | User | List the signed-in user's favorite podcasts |
-| `POST` | `/favorites/:id` | User | Add a podcast to favorites |
-| `DELETE` | `/favorites/:id` | User | Remove a podcast from favorites |
-| `POST` | `/categories` | Admin | Create a category |
-| `PUT` | `/categories/:id` | Admin | Update a category |
-| `GET` | `/categories` | Admin | Search and list categories |
-| `GET` | `/categories/:id` | Admin | Get a category |
-| `DELETE` | `/categories/:id` | Admin | Soft-delete a category |
+```bash
+go tool air
+```
 
-Register with a JSON body:
+### تنظیمات محیطی
+
+| متغیر | کاربرد | مقدار پیش‌فرض نمونه |
+| --- | --- | --- |
+| `APP_ENV` | محیط اجرای برنامه | `development` |
+| `DEV_PUBLIC_READS` | فعال‌کردن GET عمومی در توسعه | `false` |
+| `PORT` | پورت سرور | `3000` |
+| `DB_HOST` | میزبان PostgreSQL | `localhost` |
+| `DB_PORT` | پورت PostgreSQL | `5432` |
+| `DB_USER` | نام کاربری دیتابیس | `postgres` |
+| `DB_PASSWORD` | رمز دیتابیس | — |
+| `DB_NAME` | نام دیتابیس | `podcast` |
+| `DB_SSLMODE` | حالت SSL اتصال | `disable` |
+| `JWT_SECRET` | کلید امضای JWT؛ حداقل ۳۲ نویسه | — |
+| `SEED_PASSWORD` | رمز مشترک حساب‌های نمونه؛ ۸ تا ۷۲ بایت | — |
+
+> **هشدار توسعه:** با `APP_ENV=development` و `DEV_PUBLIC_READS=true`، درخواست‌های `GET` مربوط به کاربران، پادکست‌ها و دسته‌بندی‌ها بدون توکن قابل‌دسترسی می‌شوند. این گزینه در محیط غیرتوسعه پذیرفته نمی‌شود. مسیر علاقه‌مندی‌ها و تمام عملیات نوشتن همچنان به احراز هویت نیاز دارند. برای استفادهٔ عادی، `DEV_PUBLIC_READS=false` بماند.
+
+## 🌱 داده‌های نمونه
+
+برای تولید داده‌ها، مقدار `SEED_PASSWORD` را در `.env` تنظیم و دستور زیر را اجرا کنید:
+
+```bash
+go run ./internal/cmd/seed
+```
+
+Seeder در یک تراکنش، ۳۰ کاربر (۵ مدیر)، ۲۰ دسته‌بندی و ۱۰۰ پادکست را ایجاد یا بازیابی می‌کند و اجرای دوبارهٔ آن رکوردهای نامرتبط را پاک نمی‌کند. از Seeder در دیتابیس production استفاده نکنید.
+
+- مدیران نمونه: `seed-admin-01@example.test` تا `seed-admin-05@example.test`
+- کاربران عادی نمونه: `seed-user-06@example.test` تا `seed-user-30@example.test`
+- رمز همهٔ حساب‌های نمونه همان مقدار `SEED_PASSWORD` است.
+
+## 🔐 احراز هویت و نقش‌ها
+
+برای ثبت‌نام، `POST /users` را با بدنهٔ زیر فراخوانی کنید:
 
 ```json
 {
@@ -88,23 +102,164 @@ Register with a JSON body:
 }
 ```
 
-New accounts always have the `user` role. Passwords are stored as bcrypt hashes. Admin routes require the token returned by `/auth/login` in the `Authorization: Bearer <token>` header.
+کاربران جدید همیشه با نقش `user` ساخته می‌شوند. برای ورود، `POST /auth/login` را با ایمیل و رمز عبور ارسال کنید:
 
-To promote an account to admin, register it first, then run this SQL in PostgreSQL:
+```json
+{
+  "email": "jane@example.com",
+  "password": "a-strong-password"
+}
+```
+
+توکن برگشتی را در درخواست‌های محافظت‌شده بفرستید:
+
+```http
+Authorization: Bearer <JWT>
+```
+
+عملیات مدیریتی به نقش `admin` نیاز دارند. برای ارتقای حساب در دیتابیس توسعه:
 
 ```sql
 UPDATE users SET role = 'admin' WHERE email = 'jane@example.com';
 ```
 
-Sign in again after promotion to receive a token for the admin routes.
+نقش کاربر از دیتابیس خوانده می‌شود؛ بعد از تغییر نقش، توکن معتبر همان کاربر در درخواست بعدی با نقش جدید بررسی خواهد شد.
 
-Podcast and category list routes support `q`, `page`, and `limit`. Podcast search matches title and description; category search matches name and description. The default page size is 20 and the maximum is 100. For example, `/podcasts?q=technology&page=1&limit=10`. Responses contain `data` and a `pagination` object with the current page and total counts.
+## 📚 مسیرهای API
 
-Favorite routes require a JWT for a regular user. Add a podcast with `POST /favorites/:id`, list favorites with `GET /favorites`, and remove one with `DELETE /favorites/:id`. The ID is the podcast ID; a podcast can only appear once in a user's favorites.
+| روش | مسیر | دسترسی | توضیح |
+| --- | --- | --- | --- |
+| `GET` | `/` | عمومی | پیام وضعیت سرور |
+| `GET` | `/health` | عمومی | بررسی سلامت سرویس |
+| `GET` | `/landing` | عمومی | دریافت بنر، پادکست‌های اخیر و مهمان‌ها |
+| `POST` | `/users` | عمومی | ثبت‌نام کاربر عادی |
+| `POST` | `/auth/login` | عمومی | ورود و دریافت JWT |
+| `GET` | `/users` | مدیر | دریافت کاربران |
+| `GET` | `/users/:id` | مدیر | دریافت کاربر با شناسه |
+| `DELETE` | `/users/:id` | مدیر | حذف نرم کاربر |
+| `DELETE` | `/users` | مدیر | حذف نرم همهٔ کاربران |
+| `POST` | `/podcasts` | مدیر | ساخت پادکست |
+| `PUT` | `/podcasts/:id` | مدیر | ویرایش پادکست |
+| `GET` | `/podcasts` | مدیر* | جست‌وجو و فهرست پادکست‌ها |
+| `GET` | `/podcasts/:id` | مدیر* | دریافت پادکست با شناسه |
+| `DELETE` | `/podcasts/:id` | مدیر | حذف نرم پادکست |
+| `GET` | `/categories` | مدیر* | جست‌وجو و فهرست دسته‌بندی‌ها |
+| `GET` | `/categories/:id` | مدیر* | دریافت دسته‌بندی با شناسه |
+| `POST` | `/categories` | مدیر | ساخت دسته‌بندی |
+| `PUT` | `/categories/:id` | مدیر | ویرایش دسته‌بندی |
+| `DELETE` | `/categories/:id` | مدیر | حذف نرم دسته‌بندی |
+| `GET` | `/favorites` | کاربر | فهرست علاقه‌مندی‌های کاربر واردشده |
+| `POST` | `/favorites/:id` | کاربر | افزودن پادکست به علاقه‌مندی‌ها |
+| `DELETE` | `/favorites/:id` | کاربر | حذف پادکست از علاقه‌مندی‌ها |
+| `GET` | `/guests` | مدیر | دریافت فهرست مهمان‌ها |
+| `GET` | `/guests/:id` | مدیر | دریافت مهمان با شناسه |
+| `POST` | `/guests` | مدیر | ساخت مهمان |
+| `PUT` | `/guests/:id` | مدیر | ویرایش مهمان |
+| `DELETE` | `/guests/:id` | مدیر | حذف نرم مهمان |
+| `GET` | `/admin/banner` | مدیر | دریافت بنر فعلی |
+| `PUT` | `/admin/banner` | مدیر | ایجاد یا جایگزینی بنر فعلی |
+| `DELETE` | `/admin/banner` | مدیر | حذف بنر فعلی |
 
-## Tests
+\* فقط وقتی `DEV_PUBLIC_READS=true` در محیط development باشد، این مسیرهای خواندن عمومی هستند.
+
+### جست‌وجو و صفحه‌بندی
+
+فهرست پادکست‌ها و دسته‌بندی‌ها پارامترهای `q`، `page` و `limit` را می‌پذیرند. مقدار پیش‌فرض `page=1` و `limit=20` است و حداکثر اندازهٔ صفحه ۱۰۰ رکورد است.
+
+```text
+GET /podcasts?q=technology&page=1&limit=10
+GET /categories?q=technology&page=1&limit=10
+```
+
+پاسخ فهرست شامل `data` و اطلاعات صفحه‌بندی است:
+
+```json
+{
+  "data": [],
+  "pagination": {
+    "page": 1,
+    "limit": 10,
+    "total": 0,
+    "total_pages": 0
+  }
+}
+```
+
+### لندینگ، بنر و مهمان‌ها
+
+`GET /landing` همیشه عمومی است و پاسخ آن شامل بنر تنظیم‌شده (یا `null` اگر هنوز بنری ثبت نشده باشد)، ۶ پادکست اخیر و حداکثر ۱۰ مهمان با ترتیب نام است. اطلاعات مهمان‌های هر پادکست نیز در همان پادکست برگردانده می‌شود.
+
+مدیر می‌تواند بنر یکتای لندینگ را با `PUT /admin/banner` تنظیم یا جایگزین کند:
+
+```json
+{
+  "title": "پادکست‌های تازه",
+  "subtitle": "گفت‌وگو با صداهای تازه",
+  "image_url": "https://example.com/banner.jpg",
+  "link_url": "https://example.com/podcasts"
+}
+```
+
+مدیرها مهمان‌ها را از مسیرهای `/guests` مدیریت می‌کنند. هر پادکست می‌تواند چند مهمان داشته باشد و هر مهمان نیز می‌تواند به چند پادکست متصل شود. برای تعیین ارتباط‌ها، در بدنهٔ ساخت یا ویرایش پادکست `guest_ids` بفرستید:
+
+```json
+{
+  "title": "گفت‌وگو دربارهٔ فناوری",
+  "description": "یک قسمت نمونه",
+  "cover_image_url": "https://example.com/podcast.jpg",
+  "user_id": 1,
+  "category_id": 1,
+  "guest_ids": [2, 5]
+}
+```
+
+## ❤️ علاقه‌مندی‌ها
+
+هر کاربرِ واردشده می‌تواند پادکست‌ها را به فهرست شخصی خود اضافه کند. شناسهٔ مسیر، شناسهٔ پادکست است و هر پادکست در فهرست هر کاربر فقط یک‌بار ثبت می‌شود.
+
+```bash
+# Add a podcast to your favorites
+curl -X POST http://localhost:3000/favorites/1 \
+  -H "Authorization: Bearer <JWT>"
+
+# List your favorite podcasts
+curl http://localhost:3000/favorites \
+  -H "Authorization: Bearer <JWT>"
+
+# Remove a podcast from your favorites
+curl -X DELETE http://localhost:3000/favorites/1 \
+  -H "Authorization: Bearer <JWT>"
+```
+
+## 🗂️ ساختار پروژه
+
+```text
+internal/
+├── cmd/           # نقطهٔ شروع API و Seeder
+├── controllers/   # منطق درخواست‌های HTTP
+├── database/      # اتصال PostgreSQL و migration
+├── factory/       # سازندهٔ داده‌های نمونه
+├── middlewares/   # احراز هویت مبتنی بر نقش
+├── models/        # مدل‌های GORM
+├── pagination/    # اعتبارسنجی پارامترهای فهرست
+├── routes/        # ثبت مسیرهای API
+├── seeder/        # درج داده‌های نمونه
+├── server/        # پیکربندی و اجرای Fiber
+└── validator/     # اعتبارسنجی ورودی‌ها
+```
+
+## 🧪 تست‌ها و بررسی کد
 
 ```bash
 go test ./...
 go vet ./...
 ```
+
+تست‌ها از SQLite درون‌حافظه‌ای برای بررسی مسیرهای علاقه‌مندی استفاده می‌کنند و به PostgreSQL توسعه متصل نمی‌شوند.
+
+## 🔒 نکات امنیتی
+
+- فایل `.env` شامل مقادیر محلی و محرمانه است و نباید commit شود.
+- برای هر محیط یک `JWT_SECRET` تصادفی و محرمانه انتخاب کنید.
+- `DEV_PUBLIC_READS` را خارج از توسعه فعال نکنید.
+- Seeder را روی دیتابیس production اجرا نکنید.

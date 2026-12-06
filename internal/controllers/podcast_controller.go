@@ -14,7 +14,10 @@ import (
 	"podcast/internal/validator"
 )
 
-var errPodcastReferenceNotFound = errors.New("podcast user or category not found")
+var (
+	errPodcastReferenceNotFound = errors.New("podcast user, category, or guest not found")
+	errDuplicatePodcastGuestIDs = errors.New("guest_ids must not contain duplicates")
+)
 
 // PodcastController handles podcast requests.
 type PodcastController struct {
@@ -38,7 +41,8 @@ func (controller *PodcastController) Create(c fiber.Ctx) error {
 	if err := validator.ValidatePodcast(input); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
 	}
-	if err := controller.validateReferences(input); err != nil {
+	guests, err := controller.validateReferences(input)
+	if err != nil {
 		return controller.writeReferenceError(c, err)
 	}
 
@@ -49,11 +53,20 @@ func (controller *PodcastController) Create(c fiber.Ctx) error {
 		UserID:        input.UserID,
 		CategoryID:    input.CategoryID,
 	}
-	if err := controller.db.Create(&podcast).Error; err != nil {
+	if err := controller.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(&podcast).Error; err != nil {
+			return err
+		}
+		return tx.Model(&podcast).Association("Guests").Replace(guests)
+	}); err != nil {
 		log.Printf("create podcast: %v", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "could not create podcast"})
 	}
 
+	if err := controller.db.Preload("User").Preload("Category").Preload("Guests").First(&podcast, podcast.ID).Error; err != nil {
+		log.Printf("reload created podcast: %v", err)
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "could not get created podcast"})
+	}
 	return c.Status(fiber.StatusCreated).JSON(podcast)
 }
 
@@ -79,7 +92,8 @@ func (controller *PodcastController) Update(c fiber.Ctx) error {
 	if err := validator.ValidatePodcast(input); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
 	}
-	if err := controller.validateReferences(input); err != nil {
+	guests, err := controller.validateReferences(input)
+	if err != nil {
 		return controller.writeReferenceError(c, err)
 	}
 
@@ -90,12 +104,17 @@ func (controller *PodcastController) Update(c fiber.Ctx) error {
 		"user_id":         input.UserID,
 		"category_id":     input.CategoryID,
 	}
-	if err := controller.db.Model(&podcast).Updates(updates).Error; err != nil {
+	if err := controller.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Model(&podcast).Updates(updates).Error; err != nil {
+			return err
+		}
+		return tx.Model(&podcast).Association("Guests").Replace(guests)
+	}); err != nil {
 		log.Printf("update podcast: %v", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "could not update podcast"})
 	}
 
-	if err := controller.db.Preload("User").Preload("Category").First(&podcast, podcastID).Error; err != nil {
+	if err := controller.db.Preload("User").Preload("Category").Preload("Guests").First(&podcast, podcastID).Error; err != nil {
 		log.Printf("reload updated podcast: %v", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "could not get updated podcast"})
 	}
@@ -123,7 +142,7 @@ func (controller *PodcastController) GetAll(c fiber.Ctx) error {
 	}
 
 	podcasts := make([]models.Podcast, 0)
-	if err := query.Preload("User").Preload("Category").
+	if err := query.Preload("User").Preload("Category").Preload("Guests").
 		Order("created_at DESC, id DESC").
 		Offset(params.Offset).
 		Limit(params.Limit).
@@ -146,7 +165,7 @@ func (controller *PodcastController) GetByID(c fiber.Ctx) error {
 	}
 
 	var podcast models.Podcast
-	if err := controller.db.Preload("User").Preload("Category").First(&podcast, podcastID).Error; err != nil {
+	if err := controller.db.Preload("User").Preload("Category").Preload("Guests").First(&podcast, podcastID).Error; err != nil {
 		return controller.writeNotFoundOrInternalError(c, err, "get podcast", "could not get podcast")
 	}
 	return c.JSON(podcast)
@@ -170,29 +189,48 @@ func (controller *PodcastController) Delete(c fiber.Ctx) error {
 	return c.SendStatus(fiber.StatusNoContent)
 }
 
-// validateReferences ensures the podcast's user and category exist.
-func (controller *PodcastController) validateReferences(input validator.PodcastInput) error {
+// validateReferences checks the podcast's owner, category, and guest relations.
+func (controller *PodcastController) validateReferences(input validator.PodcastInput) ([]models.Guest, error) {
 	var user models.User
 	if err := controller.db.Select("id").First(&user, input.UserID).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return errPodcastReferenceNotFound
+			return nil, errPodcastReferenceNotFound
 		}
-		return err
+		return nil, err
 	}
 
 	var category models.Category
 	if err := controller.db.Select("id").First(&category, input.CategoryID).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return errPodcastReferenceNotFound
+			return nil, errPodcastReferenceNotFound
 		}
-		return err
+		return nil, err
 	}
-	return nil
+
+	seenGuestIDs := make(map[uint]struct{}, len(input.GuestIDs))
+	for _, guestID := range input.GuestIDs {
+		if _, exists := seenGuestIDs[guestID]; exists {
+			return nil, errDuplicatePodcastGuestIDs
+		}
+		seenGuestIDs[guestID] = struct{}{}
+	}
+
+	guests := make([]models.Guest, 0, len(input.GuestIDs))
+	if len(input.GuestIDs) == 0 {
+		return guests, nil
+	}
+	if err := controller.db.Where("id IN ?", input.GuestIDs).Find(&guests).Error; err != nil {
+		return nil, err
+	}
+	if len(guests) != len(input.GuestIDs) {
+		return nil, errPodcastReferenceNotFound
+	}
+	return guests, nil
 }
 
 // writeReferenceError maps missing relations to a client error.
 func (controller *PodcastController) writeReferenceError(c fiber.Ctx, err error) error {
-	if errors.Is(err, errPodcastReferenceNotFound) {
+	if errors.Is(err, errPodcastReferenceNotFound) || errors.Is(err, errDuplicatePodcastGuestIDs) {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
 	}
 	log.Printf("validate podcast references: %v", err)

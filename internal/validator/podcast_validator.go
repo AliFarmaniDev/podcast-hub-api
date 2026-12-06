@@ -15,6 +15,7 @@ type PodcastInput struct {
 	CoverImageURL string `json:"cover_image_url" validate:"omitempty,url,max=2048"`
 	UserID        uint   `json:"user_id" validate:"required,gt=0"`
 	CategoryID    uint   `json:"category_id" validate:"required,gt=0"`
+	GuestIDs      []uint `json:"guest_ids" validate:"dive,gt=0"`
 }
 
 // ValidatePodcast checks podcast fields and formats validation errors.

@@ -9,7 +9,7 @@ import (
 )
 
 // Register attaches public, admin, and authenticated-user routes to the app.
-func Register(app *fiber.App, users *controllers.UserController, podcasts *controllers.PodcastController, categories *controllers.CategoryController, favorites *controllers.FavoriteController, publicReads bool) {
+func Register(app *fiber.App, users *controllers.UserController, podcasts *controllers.PodcastController, categories *controllers.CategoryController, favorites *controllers.FavoriteController, banners *controllers.BannerController, guests *controllers.GuestController, landing *controllers.LandingController, publicReads bool) {
 	// Expose basic service status without requiring authentication.
 	app.Get("/", func(c fiber.Ctx) error {
 		return c.JSON(fiber.Map{
@@ -22,6 +22,7 @@ func Register(app *fiber.App, users *controllers.UserController, podcasts *contr
 			"status": "ok",
 		})
 	})
+	app.Get("/landing", landing.Get)
 
 	app.Post("/users", users.Create)
 	app.Post("/auth/login", users.Login)
@@ -48,6 +49,18 @@ func Register(app *fiber.App, users *controllers.UserController, podcasts *contr
 	userFavorites.Get("/", favorites.GetAll)
 	userFavorites.Post("/:id", favorites.Add)
 	userFavorites.Delete("/:id", favorites.Remove)
+
+	adminGuests := app.Group("/guests", users.Authenticate(), middlewares.RequireRole(models.RoleAdmin))
+	adminGuests.Get("/", guests.GetAll)
+	adminGuests.Get("/:id", guests.GetByID)
+	adminGuests.Post("/", guests.Create)
+	adminGuests.Put("/:id", guests.Update)
+	adminGuests.Delete("/:id", guests.Delete)
+
+	adminBanner := app.Group("/admin/banner", users.Authenticate(), middlewares.RequireRole(models.RoleAdmin))
+	adminBanner.Get("/", banners.Get)
+	adminBanner.Put("/", banners.Update)
+	adminBanner.Delete("/", banners.Delete)
 
 	registerAdminRead(app, users, publicReads, "/categories", categories.GetAll)
 	registerAdminRead(app, users, publicReads, "/categories/:id", categories.GetByID)
