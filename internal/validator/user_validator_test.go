@@ -106,3 +106,24 @@ func TestValidatePodcast(t *testing.T) {
 		})
 	}
 }
+
+func TestValidateCategory(t *testing.T) {
+	tests := []struct {
+		name    string
+		input   CategoryInput
+		wantErr bool
+	}{
+		{name: "valid category", input: CategoryInput{Name: "Technology", Description: "Tech podcasts"}},
+		{name: "empty name", input: CategoryInput{Description: "Tech podcasts"}, wantErr: true},
+		{name: "long name", input: CategoryInput{Name: strings.Repeat("a", 101)}, wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := ValidateCategory(tt.input)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("ValidateCategory() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}

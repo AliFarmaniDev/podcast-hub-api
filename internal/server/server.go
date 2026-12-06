@@ -18,7 +18,8 @@ func Start(db *gorm.DB) error {
 
 	app := fiber.New()
 	podcastController := controllers.NewPodcastController(db)
-	routes.Register(app, userController, podcastController)
+	categoryController := controllers.NewCategoryController(db)
+	routes.Register(app, userController, podcastController, categoryController)
 
 	return app.Listen(":" + envOrDefault("PORT", "3000"))
 }

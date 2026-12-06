@@ -55,6 +55,11 @@ The server listens on the port configured by `PORT` (default: `3000`).
 | `GET` | `/podcasts` | Admin | List podcasts |
 | `GET` | `/podcasts/:id` | Admin | Get a podcast |
 | `DELETE` | `/podcasts/:id` | Admin | Soft-delete a podcast |
+| `POST` | `/categories` | Admin | Create a category |
+| `PUT` | `/categories/:id` | Admin | Update a category |
+| `GET` | `/categories` | Admin | List categories |
+| `GET` | `/categories/:id` | Admin | Get a category |
+| `DELETE` | `/categories/:id` | Admin | Soft-delete a category |
 
 Register with a JSON body:
 
