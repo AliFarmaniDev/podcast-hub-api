@@ -6,6 +6,7 @@ import (
 	playgroundValidator "github.com/go-playground/validator/v10"
 )
 
+// categoryFieldsValidator validates category request fields.
 var categoryFieldsValidator = playgroundValidator.New()
 
 // CategoryInput contains fields accepted when creating or updating a category.

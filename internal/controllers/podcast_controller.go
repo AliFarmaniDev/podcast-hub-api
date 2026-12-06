@@ -14,6 +14,7 @@ import (
 	"podcast/internal/validator"
 )
 
+// Podcast reference errors distinguish invalid relations from database failures.
 var (
 	errPodcastReferenceNotFound = errors.New("podcast user, category, or guest not found")
 	errDuplicatePodcastGuestIDs = errors.New("guest_ids must not contain duplicates")

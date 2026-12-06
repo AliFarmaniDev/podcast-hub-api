@@ -7,6 +7,7 @@ import (
 	playgroundValidator "github.com/go-playground/validator/v10"
 )
 
+// userFieldsValidator validates registration and login fields.
 var userFieldsValidator = playgroundValidator.New()
 
 // createUserFields defines validation rules for new accounts.

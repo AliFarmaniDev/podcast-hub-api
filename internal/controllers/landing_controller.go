@@ -10,6 +10,7 @@ import (
 	"podcast/internal/models"
 )
 
+// Landing list sizes keep the public response small and predictable.
 const (
 	landingPodcastLimit = 6
 	landingGuestLimit   = 10
@@ -25,6 +26,7 @@ func NewLandingController(db *gorm.DB) *LandingController {
 	return &LandingController{db: db}
 }
 
+// landingResponse defines the public landing page response shape.
 type landingResponse struct {
 	Banner         *models.Banner   `json:"banner"`
 	RecentPodcasts []models.Podcast `json:"recent_podcasts"`

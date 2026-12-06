@@ -6,6 +6,7 @@ import (
 	playgroundValidator "github.com/go-playground/validator/v10"
 )
 
+// podcastFieldsValidator validates podcast request fields.
 var podcastFieldsValidator = playgroundValidator.New()
 
 // PodcastInput contains fields accepted when creating or updating a podcast.

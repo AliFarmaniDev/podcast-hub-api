@@ -6,6 +6,7 @@ import (
 	playgroundValidator "github.com/go-playground/validator/v10"
 )
 
+// landingFieldsValidator validates banner and guest request fields.
 var landingFieldsValidator = playgroundValidator.New()
 
 // BannerInput contains fields accepted when updating the landing banner.

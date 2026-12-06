@@ -120,6 +120,7 @@ func (controller *GuestController) Delete(c fiber.Ctx) error {
 	return c.SendStatus(fiber.StatusNoContent)
 }
 
+// writeGuestError maps missing records to 404 and logs other database errors.
 func (controller *GuestController) writeGuestError(c fiber.Ctx, err error, operation, message string) error {
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "guest not found"})
@@ -128,6 +129,7 @@ func (controller *GuestController) writeGuestError(c fiber.Ctx, err error, opera
 	return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": message})
 }
 
+// parseGuestID validates and converts the guest ID from the route.
 func parseGuestID(c fiber.Ctx) (uint, error) {
 	id, err := strconv.ParseUint(c.Params("id"), 10, 64)
 	if err != nil || id == 0 || id > uint64(^uint(0)) {

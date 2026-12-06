@@ -12,6 +12,7 @@ import (
 	"podcast/internal/validator"
 )
 
+// landingBannerID reserves one row for the active landing page banner.
 const landingBannerID = 1
 
 // BannerController manages the single landing page banner.
