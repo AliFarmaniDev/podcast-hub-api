@@ -3,7 +3,6 @@ package controllers
 import (
 	"errors"
 	"log"
-	"net/mail"
 	"strconv"
 	"strings"
 	"time"
@@ -14,6 +13,7 @@ import (
 	"gorm.io/gorm"
 
 	"podcast/internal/models"
+	"podcast/internal/validator"
 )
 
 const (
@@ -54,18 +54,8 @@ func (controller *UserController) Create(c fiber.Ctx) error {
 
 	request.Name = strings.TrimSpace(request.Name)
 	request.Email = strings.ToLower(strings.TrimSpace(request.Email))
-	email, err := mail.ParseAddress(request.Email)
-	if err != nil || email.Address != request.Email {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "a valid email is required"})
-	}
-	if request.Name == "" || len(request.Name) > 100 {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "name must be between 1 and 100 characters"})
-	}
-	if len(request.Email) > 255 {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "email must be at most 255 characters"})
-	}
-	if len(request.Password) < 8 || len(request.Password) > 72 {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "password must be between 8 and 72 bytes"})
+	if err := validator.ValidateCreateUser(request.Name, request.Email, request.Password); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
 	}
 
 	passwordHash, err := bcrypt.GenerateFromPassword([]byte(request.Password), bcrypt.DefaultCost)
@@ -99,6 +89,9 @@ func (controller *UserController) Login(c fiber.Ctx) error {
 	}
 
 	email := strings.ToLower(strings.TrimSpace(request.Email))
+	if err := validator.ValidateLoginUser(email, request.Password); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
+	}
 	var user models.User
 	if err := controller.db.Where("email = ?", email).First(&user).Error; err != nil {
 		if !errors.Is(err, gorm.ErrRecordNotFound) {

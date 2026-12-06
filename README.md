@@ -50,6 +50,11 @@ The server listens on the port configured by `PORT` (default: `3000`).
 | `GET` | `/users/:id` | Admin | Get a user |
 | `DELETE` | `/users/:id` | Admin | Soft-delete a user |
 | `DELETE` | `/users` | Admin | Soft-delete all users |
+| `POST` | `/podcasts` | Admin | Create a podcast |
+| `PUT` | `/podcasts/:id` | Admin | Update a podcast |
+| `GET` | `/podcasts` | Admin | List podcasts |
+| `GET` | `/podcasts/:id` | Admin | Get a podcast |
+| `DELETE` | `/podcasts/:id` | Admin | Soft-delete a podcast |
 
 Register with a JSON body:
 

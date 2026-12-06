@@ -8,7 +8,7 @@ import (
 	"podcast/internal/models"
 )
 
-func Register(app *fiber.App, users *controllers.UserController) {
+func Register(app *fiber.App, users *controllers.UserController, podcasts *controllers.PodcastController) {
 	app.Get("/", func(c fiber.Ctx) error {
 		return c.JSON(fiber.Map{
 			"message": "Server is running",
@@ -30,4 +30,12 @@ func Register(app *fiber.App, users *controllers.UserController) {
 	adminUsers.Get("/:id", users.GetByID)
 	adminUsers.Delete("/", users.DeleteAll)
 	adminUsers.Delete("/:id", users.DeleteByID)
+
+	// Only authenticated admins can manage podcasts.
+	adminPodcasts := app.Group("/podcasts", users.Authenticate(), middlewares.RequireRole(models.RoleAdmin))
+	adminPodcasts.Post("/", podcasts.Create)
+	adminPodcasts.Put("/:id", podcasts.Update)
+	adminPodcasts.Get("/", podcasts.GetAll)
+	adminPodcasts.Get("/:id", podcasts.GetByID)
+	adminPodcasts.Delete("/:id", podcasts.Delete)
 }

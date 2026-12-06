@@ -1,0 +1,185 @@
+package controllers
+
+import (
+	"errors"
+	"log"
+	"strconv"
+	"strings"
+
+	"github.com/gofiber/fiber/v3"
+	"gorm.io/gorm"
+
+	"podcast/internal/models"
+	"podcast/internal/validator"
+)
+
+var errPodcastReferenceNotFound = errors.New("podcast user or category not found")
+
+type PodcastController struct {
+	db *gorm.DB
+}
+
+func NewPodcastController(db *gorm.DB) *PodcastController {
+	return &PodcastController{db: db}
+}
+
+// Create adds a podcast.
+func (controller *PodcastController) Create(c fiber.Ctx) error {
+	var input validator.PodcastInput
+	if err := c.Bind().Body(&input); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "invalid request body"})
+	}
+
+	input.Title = strings.TrimSpace(input.Title)
+	input.CoverImageURL = strings.TrimSpace(input.CoverImageURL)
+	if err := validator.ValidatePodcast(input); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
+	}
+	if err := controller.validateReferences(input); err != nil {
+		return controller.writeReferenceError(c, err)
+	}
+
+	podcast := models.Podcast{
+		Title:         input.Title,
+		Description:   input.Description,
+		CoverImageURL: input.CoverImageURL,
+		UserID:        input.UserID,
+		CategoryID:    input.CategoryID,
+	}
+	if err := controller.db.Create(&podcast).Error; err != nil {
+		log.Printf("create podcast: %v", err)
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "could not create podcast"})
+	}
+
+	return c.Status(fiber.StatusCreated).JSON(podcast)
+}
+
+// Update changes a podcast.
+func (controller *PodcastController) Update(c fiber.Ctx) error {
+	podcastID, err := parsePodcastID(c)
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "invalid podcast id"})
+	}
+
+	var podcast models.Podcast
+	if err := controller.db.First(&podcast, podcastID).Error; err != nil {
+		return controller.writeNotFoundOrInternalError(c, err, "get podcast", "could not get podcast")
+	}
+
+	var input validator.PodcastInput
+	if err := c.Bind().Body(&input); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "invalid request body"})
+	}
+
+	input.Title = strings.TrimSpace(input.Title)
+	input.CoverImageURL = strings.TrimSpace(input.CoverImageURL)
+	if err := validator.ValidatePodcast(input); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
+	}
+	if err := controller.validateReferences(input); err != nil {
+		return controller.writeReferenceError(c, err)
+	}
+
+	updates := map[string]any{
+		"title":           input.Title,
+		"description":     input.Description,
+		"cover_image_url": input.CoverImageURL,
+		"user_id":         input.UserID,
+		"category_id":     input.CategoryID,
+	}
+	if err := controller.db.Model(&podcast).Updates(updates).Error; err != nil {
+		log.Printf("update podcast: %v", err)
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "could not update podcast"})
+	}
+
+	if err := controller.db.Preload("User").Preload("Category").First(&podcast, podcastID).Error; err != nil {
+		log.Printf("reload updated podcast: %v", err)
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "could not get updated podcast"})
+	}
+	return c.JSON(podcast)
+}
+
+// GetAll returns all active podcasts.
+func (controller *PodcastController) GetAll(c fiber.Ctx) error {
+	var podcasts []models.Podcast
+	if err := controller.db.Preload("User").Preload("Category").Find(&podcasts).Error; err != nil {
+		log.Printf("list podcasts: %v", err)
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "could not list podcasts"})
+	}
+	return c.JSON(podcasts)
+}
+
+// GetByID returns one active podcast.
+func (controller *PodcastController) GetByID(c fiber.Ctx) error {
+	podcastID, err := parsePodcastID(c)
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "invalid podcast id"})
+	}
+
+	var podcast models.Podcast
+	if err := controller.db.Preload("User").Preload("Category").First(&podcast, podcastID).Error; err != nil {
+		return controller.writeNotFoundOrInternalError(c, err, "get podcast", "could not get podcast")
+	}
+	return c.JSON(podcast)
+}
+
+// Delete soft-deletes a podcast.
+func (controller *PodcastController) Delete(c fiber.Ctx) error {
+	podcastID, err := parsePodcastID(c)
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "invalid podcast id"})
+	}
+
+	result := controller.db.Delete(&models.Podcast{}, podcastID)
+	if result.Error != nil {
+		log.Printf("delete podcast: %v", result.Error)
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "could not delete podcast"})
+	}
+	if result.RowsAffected == 0 {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "podcast not found"})
+	}
+	return c.SendStatus(fiber.StatusNoContent)
+}
+
+func (controller *PodcastController) validateReferences(input validator.PodcastInput) error {
+	var user models.User
+	if err := controller.db.Select("id").First(&user, input.UserID).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return errPodcastReferenceNotFound
+		}
+		return err
+	}
+
+	var category models.Category
+	if err := controller.db.Select("id").First(&category, input.CategoryID).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return errPodcastReferenceNotFound
+		}
+		return err
+	}
+	return nil
+}
+
+func (controller *PodcastController) writeReferenceError(c fiber.Ctx, err error) error {
+	if errors.Is(err, errPodcastReferenceNotFound) {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
+	}
+	log.Printf("validate podcast references: %v", err)
+	return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "could not validate podcast references"})
+}
+
+func (controller *PodcastController) writeNotFoundOrInternalError(c fiber.Ctx, err error, operation, message string) error {
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "podcast not found"})
+	}
+	log.Printf("%s: %v", operation, err)
+	return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": message})
+}
+
+func parsePodcastID(c fiber.Ctx) (uint, error) {
+	id, err := strconv.ParseUint(c.Params("id"), 10, 64)
+	if err != nil || id == 0 || id > uint64(^uint(0)) {
+		return 0, errors.New("invalid podcast id")
+	}
+	return uint(id), nil
+}
