@@ -1,0 +1,19 @@
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Go build output
+/bin/
+/dist/
+/tmp/
+*.exe
+*.test
+*.out
+coverage.out
+
+# Air logs
+build-errors.log
+
+# Operating system files
+.DS_Store
